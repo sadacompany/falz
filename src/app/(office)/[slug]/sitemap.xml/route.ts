@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import prisma from '@/lib/db'
 
+// Per-office sitemap read from the database on each request; never pre-rendered at build time
+// (builds must not need a database connection).
+export const dynamic = 'force-dynamic'
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }

@@ -1,4 +1,6 @@
 FROM node:20-alpine AS base
+# pick up Alpine security fixes released after the base image was built (e.g. busybox)
+RUN apk upgrade --no-cache
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -24,6 +26,8 @@ RUN npm run build
 # Production image
 FROM base AS runner
 WORKDIR /app
+# The npm bundled with node:20-alpine carries vulnerable tar/glob/minimatch/cross-spawn; only the entrypoint's npx uses it.
+RUN npm install -g npm@11.21.3 && npm cache clean --force
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

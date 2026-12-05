@@ -1,0 +1,76 @@
+# CI on our self-hosted Contabo runners ([self-hosted, contabo*]); no GitHub-hosted minutes.
+# Every push (any branch) runs the full checks; same-repo PRs show that push run. pull_request runs only for forks.
+# Deploy runs only on master, only after ci-gate is green; the server re-checks the gate (see /usr/local/sbin/ci-gated-deploy).
+name: ci
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy-sha:
+        description: "Deploy / roll back to this commit (must already have a green ci-gate and be on master)"
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch' || 'ci' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  node:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/node.yml@fce7da0c3998d6fe06b93b40431c26fdbccd4cd9 # v1.1
+    permissions:
+      contents: read
+    with:
+      required-scripts: "lint test:unit build"
+      integration-postgres: false
+
+  container:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/container.yml@fce7da0c3998d6fe06b93b40431c26fdbccd4cd9 # v1.1
+    permissions:
+      contents: read
+
+  security:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/security.yml@fce7da0c3998d6fe06b93b40431c26fdbccd4cd9 # v1.1
+    permissions:
+      contents: read
+    with:
+      base-sha: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  ci-gate:
+    # The one required check. The deploy job and the server-side gate look for this exact name.
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
+    needs: [node, container, security]
+    runs-on: [self-hosted, contabo]
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: All checks passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'to_entries | all(.value.result == "success")' >/dev/null
+
+  deploy:
+    # main only, after a green ci-gate. The server config for app "waffir" decides what happens
+    # (builds the image from this exact commit and swaps the compose service, health-checked, auto-rollback).
+    needs: [ci-gate]
+    if: needs.ci-gate.result == 'success' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/deploy-ssh.yml@fce7da0c3998d6fe06b93b40431c26fdbccd4cd9 # v1.1
+    permissions:
+      contents: read
+      checks: read
+    with:
+      app: falz
+      sha: ${{ inputs.deploy-sha || github.sha }}
+    secrets:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}

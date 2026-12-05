@@ -1,3 +1,5 @@
+# DISABLED 2026-12-05 (gh workflow disable): SSH to the old host that no longer runs falz, on GitHub-hosted runners.
+# Deploys now go through the deploy job in ci.yml (Contabo runners, only after a green ci-gate). Kept for history.
 name: Debug Server Logs
 
 on:
