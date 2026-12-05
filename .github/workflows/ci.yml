@@ -22,7 +22,7 @@ concurrency:
 jobs:
   node:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    uses: AbdulkareemKR/ci-workflows/.github/workflows/node.yml@75b8c3cd367cba50215867560f668ad01fc81ab0 # v1
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/node.yml@91b46a3bc53190f5bfb0de41d79b41357fd4606a # v1
     permissions:
       contents: read
     with:
@@ -31,13 +31,13 @@ jobs:
 
   container:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    uses: AbdulkareemKR/ci-workflows/.github/workflows/container.yml@75b8c3cd367cba50215867560f668ad01fc81ab0 # v1
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/container.yml@91b46a3bc53190f5bfb0de41d79b41357fd4606a # v1
     permissions:
       contents: read
 
   security:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    uses: AbdulkareemKR/ci-workflows/.github/workflows/security.yml@75b8c3cd367cba50215867560f668ad01fc81ab0 # v1
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/security.yml@91b46a3bc53190f5bfb0de41d79b41357fd4606a # v1
     permissions:
       contents: read
     with:
@@ -63,7 +63,7 @@ jobs:
     # (builds the image from this exact commit and swaps the compose service, health-checked, auto-rollback).
     needs: [ci-gate]
     if: needs.ci-gate.result == 'success' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    uses: AbdulkareemKR/ci-workflows/.github/workflows/deploy-ssh.yml@75b8c3cd367cba50215867560f668ad01fc81ab0 # v1
+    uses: AbdulkareemKR/ci-workflows/.github/workflows/deploy-ssh.yml@91b46a3bc53190f5bfb0de41d79b41357fd4606a # v1
     permissions:
       contents: read
       checks: read
